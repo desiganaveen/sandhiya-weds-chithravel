@@ -1,0 +1,78 @@
+// EDIT WEDDING DETAILS HERE
+const WEDDING = {
+  weddingDate: "2027-02-08T05:30:00+05:30",
+  mapsUrl: "https://maps.app.goo.gl/Dt2EGqpJYMKrkYh89",
+  events: [
+    { name: "Reception", date: "Sunday · 7 February 2027", time: "12:00 PM – 4:00 PM", venue: "Crown Plaza, Padanthurai" },
+    { name: "Wedding Muhurtham", date: "Monday · 8 February 2027", time: "5:30 AM – 7:00 AM", venue: "Arulmigu Sivan Thirukovil, Devarsolai, Gudalur" }
+  ],
+  // Add more image filenames here after placing them in the assets folder.
+  gallery: ["assets/gallery-1.jpg", "assets/gallery-2.jpg", "assets/gallery-3.jpg"]
+};
+
+const $ = (id) => document.getElementById(id);
+$("enterBtn").addEventListener("click", () => {
+  $("welcome").classList.add("hidden");
+  document.body.classList.add("entered");
+});
+$("menuToggle").addEventListener("click", () => $("nav").classList.toggle("open"));
+document.querySelectorAll("#nav a").forEach(a => a.addEventListener("click", () => $("nav").classList.remove("open")));
+
+// Countdown
+function updateCountdown() {
+  const diff = new Date(WEDDING.weddingDate).getTime() - Date.now();
+  if (diff <= 0) { $("countdown").innerHTML = "<p>THE WEDDING DAY IS HERE ♥</p>"; return; }
+  const d = Math.floor(diff / 86400000), h = Math.floor(diff / 3600000) % 24;
+  const m = Math.floor(diff / 60000) % 60, s = Math.floor(diff / 1000) % 60;
+  $("days").textContent = String(d).padStart(3, "0");
+  $("hours").textContent = String(h).padStart(2, "0");
+  $("minutes").textContent = String(m).padStart(2, "0");
+  $("seconds").textContent = String(s).padStart(2, "0");
+}
+updateCountdown(); setInterval(updateCountdown, 1000);
+
+// Events generated from editable data above
+$("eventsGrid").innerHTML = WEDDING.events.map(e => `
+  <article class="event-card">
+    <p class="event-day">${e.date}</p><h3>${e.name}</h3>
+    <p class="event-time">${e.time}</p><p>${e.venue}</p>
+  </article>`).join("");
+$("directionsBtn").href = WEDDING.mapsUrl;
+
+// Gallery controls and auto slideshow
+let photoIndex = 0;
+function showPhoto(index) {
+  photoIndex = (index + WEDDING.gallery.length) % WEDDING.gallery.length;
+  const image = $("galleryImage"), placeholder = $("galleryPlaceholder");
+  image.src = WEDDING.gallery[photoIndex];
+  image.onload = () => { placeholder.style.display = "none"; image.style.display = "block"; };
+  image.onerror = () => { image.style.display = "none"; placeholder.style.display = "grid"; };
+  $("galleryDots").innerHTML = WEDDING.gallery.map((_, i) =>
+    `<button aria-label="Show photo ${i+1}" class="${i === photoIndex ? "active" : ""}" data-index="${i}"></button>`).join("");
+  $("galleryDots").querySelectorAll("button").forEach(b => b.addEventListener("click", () => showPhoto(Number(b.dataset.index))));
+}
+$("prevPhoto").addEventListener("click", () => showPhoto(photoIndex - 1));
+$("nextPhoto").addEventListener("click", () => showPhoto(photoIndex + 1));
+showPhoto(0); setInterval(() => showPhoto(photoIndex + 1), 5000);
+$("galleryImage").addEventListener("click", () => {
+  if ($("galleryImage").style.display !== "none") {
+    $("lightboxImage").src = $("galleryImage").src; $("lightbox").classList.add("open");
+  }
+});
+$("closeLightbox").addEventListener("click", () => $("lightbox").classList.remove("open"));
+$("lightbox").addEventListener("click", e => { if (e.target === $("lightbox")) $("lightbox").classList.remove("open"); });
+
+// Music requires a user tap and a file named assets/wedding-music.mp3
+const audio = $("bgMusic");
+$("musicBtn").addEventListener("click", async () => {
+  try {
+    if (audio.paused) { await audio.play(); $("musicLabel").textContent = "Music on"; }
+    else { audio.pause(); $("musicLabel").textContent = "Music off"; }
+  } catch (err) { $("musicLabel").textContent = "Add music file"; }
+});
+
+// Scroll reveal
+const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+  if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); }
+}), { threshold: 0.12 });
+document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
